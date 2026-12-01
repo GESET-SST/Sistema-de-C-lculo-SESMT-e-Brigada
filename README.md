@@ -21,7 +21,9 @@ A lógica foi tirada das planilhas de Giovane Dias (GESET) e conferida com o tex
 | Arquivo | Papel |
 |---|---|
 | `index.html`, `css/estilo.css` | Tela (mesma identidade visual da Calculadora de Amostragem) |
-| `src/app.js` | Lê os campos, chama os cálculos e monta o resultado e a folha impressa |
+| `src/app.js` | Lê os campos, chama os cálculos e mostra o relatório |
+| `src/seletor-cnae.js` | Seletor de CNAE com barra de pesquisa |
+| `src/relatorio.js` | Relatórios no estilo do SEIF (tela e impressão) |
 | `src/sesmt.js` | Regras da NR-04: grau de risco, modalidades (individual, regionalizado, estadual) e Anexo II |
 | `src/brigada.js` | Regras da IN 28: Tabelas 1, 2 e 3, exceções, níveis de treinamento e DEA |
 | `src/cnpj.js` | Validação do CNPJ e raiz (8 primeiros dígitos) |
@@ -52,7 +54,9 @@ npm test
 - Considera a **atividade preponderante** (vale o maior GR, item 4.5.1).
 - Aplica a regra de **ME/EPP** de GR 1 e 2, que contam metade dos trabalhadores (4.5.3.1).
 - Aplica a **Nota A** (saúde com mais de 500 trabalhadores exige enfermeiro integral) para CNAE das divisões 86 e 87.
-- Gera uma **folha de resultado** para imprimir ou salvar em PDF.
+- Busca de CNAE com barra de pesquisa, agrupada por seção da CNAE. Aceita o código com ou sem pontos, a subclasse do cartão CNPJ (ex.: `4120-4/00`) ou palavras da atividade, sem precisar de acento.
+- Gera um **relatório no estilo do SEIF** (SESMT, Brigada ou os dois juntos), na tela e para imprimir ou salvar em PDF.
+- Filial sem CNPJ é considerada da mesma empresa da matriz, com aviso.
 
 ## Pontos em aberto
 

@@ -18,14 +18,72 @@ const INICIO_FAIXAS = [50, 101, 251, 501, 1001, 2001, 3501];
 
 const POR_CODIGO = new Map(CNAE.map((c) => [c.codigo, c]));
 
+// Seções da CNAE 2.0 (IBGE), pela divisão (2 primeiros dígitos).
+export const SECOES_CNAE = [
+  ["A", 1, 3, "Agricultura, pecuária, produção florestal, pesca e aquicultura"],
+  ["B", 5, 9, "Indústrias extrativas"],
+  ["C", 10, 33, "Indústrias de transformação"],
+  ["D", 35, 35, "Eletricidade e gás"],
+  ["E", 36, 39, "Água, esgoto, gestão de resíduos e descontaminação"],
+  ["F", 41, 43, "Construção"],
+  ["G", 45, 47, "Comércio; reparação de veículos automotores e motocicletas"],
+  ["H", 49, 53, "Transporte, armazenagem e correio"],
+  ["I", 55, 56, "Alojamento e alimentação"],
+  ["J", 58, 63, "Informação e comunicação"],
+  ["K", 64, 66, "Atividades financeiras, de seguros e serviços relacionados"],
+  ["L", 68, 68, "Atividades imobiliárias"],
+  ["M", 69, 75, "Atividades profissionais, científicas e técnicas"],
+  ["N", 77, 82, "Atividades administrativas e serviços complementares"],
+  ["O", 84, 84, "Administração pública, defesa e seguridade social"],
+  ["P", 85, 85, "Educação"],
+  ["Q", 86, 88, "Saúde humana e serviços sociais"],
+  ["R", 90, 93, "Artes, cultura, esporte e recreação"],
+  ["S", 94, 96, "Outras atividades de serviços"],
+  ["T", 97, 97, "Serviços domésticos"],
+  ["U", 99, 99, "Organismos internacionais e instituições extraterritoriais"],
+].map(([letra, de, ate, nome]) => ({ letra, de, ate, nome }));
+
+export function secaoDoCnae(codigo) {
+  const div = Number(String(codigo).slice(0, 2));
+  return SECOES_CNAE.find((s) => div >= s.de && div <= s.ate) ?? null;
+}
+
+const soDig = (t) => String(t ?? "").replace(/\D/g, "");
+const semAcento = (t) => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
 export function normalizarCnae(texto) {
-  const d = String(texto ?? "").replace(/\D/g, "");
+  const d = soDig(texto);
   if (d.length < 5) return "";
   return `${d.slice(0, 2)}.${d.slice(2, 4)}-${d.slice(4, 5)}`;
 }
 
+// Aceita "01.11-3", "011130", "0111-3/01" (subclasse do cartão CNPJ) e até "0111"
+// (4 dígitos já identificam a classe, porque o 5º é dígito verificador).
 export function buscarCnae(texto) {
-  return POR_CODIGO.get(normalizarCnae(texto)) ?? null;
+  const d = soDig(texto);
+  if (d.length >= 5) return POR_CODIGO.get(normalizarCnae(d)) ?? null;
+  if (d.length === 4) {
+    const achados = CNAE.filter((c) => soDig(c.codigo).startsWith(d));
+    return achados.length === 1 ? achados[0] : null;
+  }
+  return null;
+}
+
+// Pesquisa para a barra de busca: por código (com ou sem pontuação) ou por palavras da descrição.
+export function pesquisarCnae(texto) {
+  const t = String(texto ?? "").trim();
+  if (!t) return CNAE;
+  const d = soDig(t);
+  const temLetra = /[a-zà-ú]/i.test(t);
+  if (!temLetra && d) {
+    const chave = d.slice(0, 5);
+    return CNAE.filter((c) => soDig(c.codigo).startsWith(chave));
+  }
+  const palavras = semAcento(t).split(/\s+/).filter(Boolean);
+  return CNAE.filter((c) => {
+    const alvo = semAcento(`${c.codigo} ${c.descricao}`);
+    return palavras.every((p) => alvo.includes(p));
+  });
 }
 
 export function listaCnae() {
@@ -171,6 +229,14 @@ export function calcularOrganizacao(entrada) {
   const avisos = unidades.flatMap((u) => u.avisos);
   const validas = unidades.filter((u) => u.gr && u.trabalhadores > 0);
 
+  // Unidade sem CNPJ: considera da mesma empresa da matriz (a primeira com CNPJ).
+  const raizMatriz = unidades.find((u) => u.raiz)?.raiz ?? "";
+  for (const u of validas) if (!u.raiz && raizMatriz) {
+    u.raiz = raizMatriz;
+    avisos.push(`${u.nome}: sem CNPJ informado; considerada da mesma empresa da matriz.`);
+  }
+  if (validas.some((u) => /^4[123]\./.test(u.cnae?.codigo ?? "")))
+    avisos.push("Construção civil: canteiros de obra com menos de 1.000 trabalhadores no estado não são estabelecimentos à parte; fazem parte do SESMT da empresa responsável. Técnicos e auxiliares de enfermagem são dimensionados por canteiro (NR-04, 4.5.4).");
   const raizes = new Set(validas.map((u) => u.raiz).filter(Boolean));
   if (raizes.size > 1)
     avisos.push("Há unidades com CNPJ raiz diferente. Empresas diferentes não dividem SESMT: cada raiz foi calculada separadamente.");

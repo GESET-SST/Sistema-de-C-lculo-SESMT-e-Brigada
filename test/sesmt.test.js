@@ -157,3 +157,32 @@ test("Nota A: saúde acima de 500 exige enfermeiro integral", () => {
   const d = r.grupos[0].sesmts[0].dimensionamento;
   assert.equal(d.enfermeiro.integral, 1);
 });
+
+import { pesquisarCnae, secaoDoCnae } from "../src/sesmt.js";
+
+test("CNAE: aceita com e sem pontuação, subclasse e 4 dígitos", () => {
+  for (const t of ["01.11-3", "01113", "0111-3", "0111-3/01", "0111301", "0111", " 01 11 3 "])
+    assert.equal(buscarCnae(t)?.codigo, "01.11-3", t);
+  assert.equal(buscarCnae("011"), null);
+});
+
+test("pesquisa por código parcial e por descrição sem acento", () => {
+  assert.ok(pesquisarCnae("011").every((c) => c.codigo.startsWith("01.1")));
+  assert.ok(pesquisarCnae("4120").some((c) => c.codigo === "41.20-4"));
+  const r = pesquisarCnae("construcao edificios");
+  assert.ok(r.some((c) => c.codigo === "41.20-4"));
+  assert.ok(pesquisarCnae("HOSPITALAR").some((c) => c.codigo.startsWith("86.10")));
+});
+
+test("todo CNAE tem seção", () => {
+  for (const c of CNAE) assert.ok(secaoDoCnae(c.codigo), c.codigo);
+});
+
+test("filial sem CNPJ entra na empresa da matriz", () => {
+  const r = calcularOrganizacao([
+    { nome: "Matriz", cnpj: "81.000.580/0001-19", uf: "SC", cnae: gr(3), proprios: 200 },
+    { nome: "Filial", uf: "SC", cnae: gr(3), proprios: 60 },
+  ]);
+  assert.equal(r.grupos.length, 1);
+  assert.equal(r.grupos[0].sesmts[0].tipo, "Regionalizado");
+});

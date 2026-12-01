@@ -1,8 +1,8 @@
 // Guarda os arquivos do app para funcionar sem internet. Nenhum dado digitado é guardado.
-const VERSAO = "dimensionamento-v1";
+const VERSAO = "dimensionamento-v2";
 const ARQUIVOS = [
   "./", "index.html", "css/estilo.css", "manifest.webmanifest", "icon-192.png", "icon-512.png",
-  "src/app.js", "src/sesmt.js", "src/brigada.js", "src/cnpj.js",
+  "src/app.js", "src/seletor-cnae.js", "src/relatorio.js", "src/sesmt.js", "src/brigada.js", "src/cnpj.js",
   "src/dados/cnae.js", "src/dados/nr04-anexo2.js", "src/dados/in28.js",
 ];
 self.addEventListener("install", (e) => e.waitUntil(caches.open(VERSAO).then((c) => c.addAll(ARQUIVOS)).then(() => self.skipWaiting())));

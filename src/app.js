@@ -1,6 +1,8 @@
 // Interface: lê os campos, chama os cálculos e mostra o resultado. Nada é guardado.
 
-import { calcularOrganizacao, buscarCnae, listaCnae, PROFISSIONAIS, descrever, normalizarCnae } from "./sesmt.js";
+import { calcularOrganizacao } from "./sesmt.js";
+import { criarSeletorCnae } from "./seletor-cnae.js";
+import { relatorioSesmt, relatorioBrigada } from "./relatorio.js";
 import { calcularBrigada, OCUPACOES, TIPOS_EVENTO, buscarOcupacao, codigo } from "./brigada.js";
 import { valido as cnpjValido, formatar as formatarCnpj } from "./cnpj.js";
 
@@ -9,12 +11,11 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const num = (v) => Number(String(v ?? "").replace(/\./g, "").replace(",", ".")) || 0;
 const fmt = (n) => Number(n).toLocaleString("pt-BR");
-const hoje = () => new Date().toLocaleDateString("pt-BR");
 const MAX_FILIAIS = 10;
 const UFS = "AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split(" ");
 
-let fichaSesmt = "";
-let fichaBrigada = "";
+const relatorios = { sesmt: "", brigada: "" };
+const seletores = new WeakMap(); // unidade -> { principal, preponderante }
 
 // ---------------- Abas ----------------
 $$(".abas button").forEach((b) => b.addEventListener("click", () => {
@@ -23,19 +24,6 @@ $$(".abas button").forEach((b) => b.addEventListener("click", () => {
 }));
 
 // ---------------- SESMT: unidades ----------------
-const datalist = document.createElement("datalist");
-datalist.id = "listaCnae";
-datalist.innerHTML = listaCnae().map((c) => `<option value="${c.codigo}">${esc(c.descricao)} (GR ${c.gr})</option>`).join("");
-document.body.appendChild(datalist);
-
-function infoCnae(input, saida) {
-  const c = buscarCnae(input.value);
-  if (!input.value.trim()) { saida.className = "cnae-info"; saida.innerHTML = ""; return; }
-  if (!c) { saida.className = "cnae-info erro"; saida.textContent = "CNAE não encontrado. Use o formato 00.00-0."; return; }
-  saida.className = "cnae-info";
-  saida.innerHTML = `<span class="gr">GR ${c.gr}</span>${esc(c.descricao)}`;
-}
-
 function nomesUnidades() {
   return $$(".unidade").map((u, i) => $(".u-nome", u).value.trim() || (i === 0 ? "Matriz" : `Filial ${i}`));
 }
@@ -65,7 +53,7 @@ function adicionarUnidade() {
       <div><label>CNPJ</label><input class="u-cnpj" inputmode="numeric" placeholder="00.000.000/0000-00"></div>
       <div><label>UF</label><select class="u-uf">${UFS.map((u) => `<option ${u === "SC" ? "selected" : ""}>${u}</option>`).join("")}</select></div>
     </div>
-    <label>CNAE (atividade principal)</label><input class="u-cnae" list="listaCnae" placeholder="Ex.: 10.11-2">
+    <label>CNAE (atividade principal)</label><div class="u-cnae"></div>
     <div class="cnae-info u-cnae-info"></div>
     <div class="grid">
       <div><label>Trabalhadores próprios</label><input class="u-proprios" inputmode="numeric"></div>
@@ -73,7 +61,7 @@ function adicionarUnidade() {
     </div>
     <details class="mais">
       <summary>Mais opções</summary>
-      <label>CNAE da atividade preponderante (se diferente)</label><input class="u-cnae2" list="listaCnae">
+      <label>CNAE da atividade preponderante (se diferente)</label><div class="u-cnae2"></div>
       <div class="cnae-info u-cnae2-info"></div>
       <p class="dica">A atividade preponderante é a que ocupa mais trabalhadores no estabelecimento. Vale o maior grau de risco (NR-04, 4.5.1).</p>
       <label class="check"><input type="checkbox" class="u-meepp"> Microempresa ou empresa de pequeno porte</label>
@@ -81,8 +69,11 @@ function adicionarUnidade() {
       <label>Se não tiver SESMT próprio, quem atende esta unidade?</label><select class="u-resp"></select>
     </details>`;
   $("#unidades").appendChild(div);
-  $(".u-cnae", div).addEventListener("input", (e) => infoCnae(e.target, $(".u-cnae-info", div)));
-  $(".u-cnae2", div).addEventListener("input", (e) => infoCnae(e.target, $(".u-cnae2-info", div)));
+  const mostrarGr = (saida) => (c) => { saida.innerHTML = c ? `<span class="gr">Grau de risco ${c.gr}</span>` : ""; };
+  seletores.set(div, {
+    principal: criarSeletorCnae($(".u-cnae", div), { aoMudar: mostrarGr($(".u-cnae-info", div)) }),
+    preponderante: criarSeletorCnae($(".u-cnae2", div), { aoMudar: mostrarGr($(".u-cnae2-info", div)), placeholder: "Mesma da principal" }),
+  });
   $(".u-nome", div).addEventListener("input", atualizarResponsaveis);
   $(".u-cnpj", div).addEventListener("blur", (e) => {
     if (!e.target.value.trim()) return e.target.classList.remove("invalido");
@@ -103,8 +94,8 @@ function lerUnidades() {
     nome: nomes[i],
     cnpj: $(".u-cnpj", u).value,
     uf: $(".u-uf", u).value,
-    cnae: normalizarCnae($(".u-cnae", u).value) || $(".u-cnae", u).value,
-    cnaePreponderante: $(".u-cnae2", u).value.trim() || null,
+    cnae: seletores.get(u).principal.valor,
+    cnaePreponderante: seletores.get(u).preponderante.valor || null,
     proprios: num($(".u-proprios", u).value),
     terceiros: num($(".u-terceiros", u).value),
     meEpp: $(".u-meepp", u).checked,
@@ -112,72 +103,32 @@ function lerUnidades() {
   }));
 }
 
-function tabelaProfissionais(dim) {
-  return `<table class="res-tab"><thead><tr><th>Profissional</th><th>Quantidade</th></tr></thead><tbody>${
-    PROFISSIONAIS.map(({ id, nome }) => `<tr><td>${nome}</td><td class="num">${descrever(dim[id])}</td></tr>`).join("")
-  }</tbody></table>`;
+function barraImpressao(qual) {
+  const outro = qual === "sesmt" ? "brigada" : "sesmt";
+  return `<div class="acoes">
+    <button type="button" class="sec" data-imprimir="${qual}">Imprimir / salvar PDF</button>
+    ${relatorios[outro] ? `<button type="button" class="sec" data-imprimir="ambos">Imprimir SESMT + Brigada</button>` : ""}
+  </div>`;
 }
 
-function situacao(u) {
-  if (!u.gr) return "CNAE inválido";
-  if (u.individual) return "Tem SESMT próprio";
-  if (u.atendidaPor) return `Atendida por: ${u.atendidaPor}`;
-  return "Sem obrigação de SESMT";
+function atualizarBarras() {
+  for (const qual of ["sesmt", "brigada"]) {
+    const alvo = $(`#res${qual === "sesmt" ? "Sesmt" : "Brigada"} .acoes`);
+    if (alvo) alvo.outerHTML = barraImpressao(qual);
+  }
 }
 
 function renderSesmt(r) {
-  const empresa = r.unidades[0]?.nome ?? "";
-  let html = "";
-  if (r.avisos.length) html += r.avisos.map((a) => `<div class="msg aviso">${esc(a)}</div>`).join("");
+  const semCnae = r.unidades.filter((u) => !u.cnae);
   if (!r.grupos.length) {
-    $("#resSesmt").innerHTML = html + `<div class="msg erro">Preencha ao menos uma unidade com CNAE válido e número de trabalhadores.</div>`;
-    fichaSesmt = "";
+    const msg = semCnae.length ? "Selecione o CNAE da unidade." : "Informe o número de trabalhadores.";
+    $("#resSesmt").innerHTML = `<div class="msg erro">${msg}</div>`;
+    relatorios.sesmt = "";
     return;
   }
-  let ficha = `<h1>Dimensionamento do SESMT · NR-04</h1><div class="f-sub">${esc(empresa)} · Emitido em ${hoje()}</div>`;
-
-  for (const g of r.grupos) {
-    const titulo = `${g.raiz ? `CNPJ raiz ${g.raiz.replace(/(\d{2})(\d{3})(\d{3})/, "$1.$2.$3")}` : "Sem CNPJ informado"}${g.uf ? ` · ${g.uf}` : ""}`;
-    const linhas = g.unidades.map((u) => `<tr><td>${esc(u.nome)}${u.cnpj ? `<br><span class="meta">${esc(u.cnpj)}</span>` : ""}</td><td>${u.cnae ? `${u.cnae.codigo}` : "—"}</td><td class="num">${u.gr ?? "—"}</td><td class="num">${fmt(u.contados)}${u.contados !== u.trabalhadores ? `<br><span class="meta">de ${fmt(u.trabalhadores)}</span>` : ""}</td><td>${esc(situacao(u))}</td></tr>`).join("");
-    const tabUnid = `<table class="res-tab"><thead><tr><th>Unidade</th><th>CNAE</th><th>GR</th><th>Trab.</th><th>Situação</th></tr></thead><tbody>${linhas}</tbody></table>`;
-
-    html += `<div class="cartao"><h2>${esc(titulo)}</h2>${tabUnid}`;
-    ficha += `<div class="f-bloco"><h2>${esc(titulo)}</h2>${tabUnid}`;
-
-    if (!g.obrigado) {
-      const total = g.unidades.reduce((s, u) => s + u.contados, 0);
-      const txt = `Nenhum SESMT obrigatório: ${fmt(total)} trabalhador(es) no estado, abaixo do mínimo do Anexo II (a partir de ${fmt(g.minimoParaSesmt)} para o grau de risco destas unidades).`;
-      html += `<div class="bloco cinza"><span class="selo cinza">Não obrigado</span><p class="meta" style="margin-top:6px">${esc(txt)}</p></div>`;
-      ficha += `<p><strong>Resultado:</strong> ${esc(txt)}</p>`;
-    }
-    for (const s of g.sesmts) {
-      const desc = s.tipo === "Estadual"
-        ? `Atende todas as unidades do estado (${s.unidades.map(esc).join(", ")}).`
-        : s.tipo === "Regionalizado"
-          ? `Sede: ${esc(s.sede)}. Atende também: ${s.unidades.slice(1).map(esc).join(", ")}.`
-          : `Sede: ${esc(s.sede)}.`;
-      const notas = s.notas.length ? `<ul class="notas">${s.notas.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : "";
-      const corpo = `<p><span class="selo verde">SESMT ${s.tipo}</span></p>
-        <p class="meta" style="margin-top:6px">${desc} ${fmt(s.trabalhadores)} trabalhadores · grau de risco ${s.gr}</p>
-        ${tabelaProfissionais(s.dimensionamento)}${notas}`;
-      html += `<div class="bloco">${corpo}</div>`;
-      ficha += `<div class="f-bloco"><h2>SESMT ${s.tipo}</h2><p>${desc} ${fmt(s.trabalhadores)} trabalhadores · GR ${s.gr}</p>${tabelaProfissionais(s.dimensionamento)}${notas}</div>`;
-    }
-    html += `</div>`;
-    ficha += `</div>`;
-  }
-  html += `<button type="button" class="sec" data-imprimir="sesmt">Imprimir / salvar PDF</button>`;
-  ficha += `<h2>Regras aplicadas</h2><ul>
-    <li>Grau de risco pelo CNAE (Anexo I); vale o maior entre atividade principal e preponderante.</li>
-    <li>Trabalhadores = próprios + terceiros não atendidos por SESMT próprio (4.5.2).</li>
-    <li>Individual: a unidade se enquadra sozinha no Anexo II. Regionalizado: ela também atende as unidades que não se enquadram. Estadual: nenhuma se enquadra, mas a soma no estado sim (4.4).</li>
-    <li>Cada SESMT atende só unidades do mesmo estado e do mesmo CNPJ raiz.</li>
-    <li>Acima de 5.000: faixa de 3.501 a 5.000 mais um grupo a cada 4.000 trabalhadores ou fração acima de 2.000 (nota ** do Anexo II).</li>
-    <li>Parcial = tempo parcial, mínimo de três horas (nota *).</li></ul>
-    ${r.avisos.length ? `<h2>Avisos</h2><ul>${r.avisos.map((a) => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}
-    <div class="rodape">NR-04 (Portaria MTP nº 2.318/2022). Lógica baseada na planilha de Giovane Dias (GESET SESI/SC). Resultado orientativo: em caso de dúvida, vale o texto da norma.</div>`;
-  $("#resSesmt").innerHTML = html;
-  fichaSesmt = ficha;
+  relatorios.sesmt = relatorioSesmt(r);
+  $("#resSesmt").innerHTML = relatorios.sesmt + barraImpressao("sesmt");
+  atualizarBarras();
   $("#resSesmt").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
@@ -225,7 +176,7 @@ adicionarTurno("Noturno");
 
 function renderBrigada() {
   const sigla = $("#bOcupacao").value;
-  if (!sigla) { $("#resBrigada").innerHTML = `<div class="msg erro">Selecione a ocupação.</div>`; fichaBrigada = ""; return; }
+  if (!sigla) { $("#resBrigada").innerHTML = `<div class="msg erro">Selecione a ocupação.</div>`; relatorios.brigada = ""; return; }
   const ehEvento = $("#bEhEvento").checked;
   const r = calcularBrigada({
     ocupacao: sigla,
@@ -237,39 +188,17 @@ function renderBrigada() {
     publico: ehEvento ? num($("#bPublico").value) : 0,
     circulacao: num($("#bCirculacao").value),
   });
-  const empresa = $("#bEmpresa").value.trim();
   const cnpj = $("#bCnpj").value.trim();
   const avisoCnpj = cnpj && !cnpjValido(cnpj) ? `<div class="msg aviso">CNPJ ${esc(cnpj)} parece inválido (dígitos não conferem).</div>` : "";
-
-  const linhas = r.turnos.map((t) => {
-    const niveis = Object.entries(t.porNivel).filter(([, q]) => q > 0).map(([n, q]) => `${q} ${n}`).join(" + ") || "—";
-    return `<tr><td>${esc(t.nome)}</td><td class="num">${fmt(t.populacao)}</td><td class="num">${t.quantidade}</td><td>${esc(niveis)}</td><td>${esc(t.regra)}</td></tr>`;
-  }).join("");
-  const tabTurnos = `<table class="res-tab"><thead><tr><th>Turno</th><th>Pop. fixa</th><th>Brigadistas</th><th>Treinamento</th><th>Regra</th></tr></thead><tbody>${linhas}</tbody></table>`;
-  const p = r.particulares;
-  const partTxt = [p.porArea.regra, p.porPublico.regra].filter(Boolean);
-  const blocoPart = partTxt.length || p.total
-    ? `<div class="bloco${p.total ? "" : " cinza"}"><p><span class="selo ${p.total ? "" : "cinza"}">Brigadistas particulares: ${p.total}</span></p><ul class="notas">${partTxt.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>` : "";
-  const dea = r.dea ? `<div class="msg ${r.dea.obrigatorio ? "erro" : "aviso"}">${esc(r.dea.texto)}</div>` : "";
-  const curr = r.curriculos.map((c) => `<details class="curr"><summary>Currículo mínimo · ${esc(c.nivel)}</summary><p>${esc(c.texto)}</p></details>`).join("")
-    + (r.curriculoParticular ? `<details class="curr"><summary>Currículo mínimo · Brigadista particular</summary><p>${esc(r.curriculoParticular)}</p></details>` : "");
-  const notas = `<ul class="notas">${r.notas.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>`;
-  const cab = `${esc(r.ocupacao.sigla)} · ${esc(r.ocupacao.descricao.split(":")[0].replace(/^[A-M]-\d+\s*/, ""))}${r.sprinkler ? " · com sprinklers" : ""}`;
-
-  $("#resBrigada").innerHTML = `${avisoCnpj}<div class="cartao"><h2>Resultado · ${cab}</h2>
-    <p class="grande">${r.totalOrganicos}</p><p class="meta">brigadistas orgânicos somando todos os turnos</p>
-    ${tabTurnos}${blocoPart}${dea}${curr}${notas}</div>
-    <button type="button" class="sec" data-imprimir="brigada">Imprimir / salvar PDF</button>`;
-
-  fichaBrigada = `<h1>Dimensionamento da Brigada de Incêndio · IN 28 CBMSC</h1>
-    <div class="f-sub">${esc(empresa || "Empresa não informada")}${cnpj ? ` · CNPJ ${esc(cnpj)}` : ""} · Emitido em ${hoje()}</div>
-    <h2>Ocupação</h2><p>${esc(r.ocupacao.descricao)}${r.sprinkler ? "<br>Edificação com chuveiros automáticos (sprinklers)." : ""}</p>
-    <h2>Brigadistas orgânicos (Tabela 3)</h2>${tabTurnos}
-    ${partTxt.length || p.total ? `<h2>Brigadistas particulares (Tabelas 1 e 2): ${p.total}</h2><ul>${partTxt.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
-    ${r.dea ? `<h2>DEA</h2><p>${esc(r.dea.texto)}</p>` : ""}
-    ${r.curriculos.length ? `<h2>Treinamento</h2><ul>${r.curriculos.map((c) => `<li><strong>${esc(c.nivel)}:</strong> ${esc(c.texto.split("\n").filter(Boolean).pop())}</li>`).join("")}</ul>` : ""}
-    <h2>Regras aplicadas</h2>${notas}
-    <div class="rodape">IN 28 do CBMSC (vigente desde 24/04/2024). Lógica baseada na planilha de Giovane Dias (GESET SESI/SC). Resultado orientativo: em caso de dúvida, vale o texto da norma.</div>`;
+  relatorios.brigada = relatorioBrigada(r, {
+    empresa: $("#bEmpresa").value.trim(), cnpj,
+    area: $("#campoArea").hidden ? 0 : num($("#bArea").value),
+    tunel: $("#campoTunel").hidden ? 0 : num($("#bTunel").value),
+    publico: ehEvento ? num($("#bPublico").value) : 0,
+    circulacao: num($("#bCirculacao").value),
+  });
+  $("#resBrigada").innerHTML = avisoCnpj + relatorios.brigada + barraImpressao("brigada");
+  atualizarBarras();
   $("#resBrigada").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 $("#calcBrigada").addEventListener("click", renderBrigada);
@@ -278,7 +207,9 @@ $("#calcBrigada").addEventListener("click", renderBrigada);
 document.addEventListener("click", (e) => {
   const qual = e.target.dataset?.imprimir;
   if (!qual) return;
-  $("#ficha").innerHTML = qual === "sesmt" ? fichaSesmt : fichaBrigada;
+  $("#ficha").innerHTML = qual === "ambos"
+    ? `${relatorios.sesmt}<div class="quebra"></div>${relatorios.brigada}`
+    : relatorios[qual];
   window.print();
 });
 
