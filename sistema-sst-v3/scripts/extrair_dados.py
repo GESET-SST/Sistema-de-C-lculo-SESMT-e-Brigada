@@ -1,7 +1,7 @@
-"""Gera src/dados/*.js a partir das planilhas do Giovane.
+"""Gera src/dados/*.js a partir das planilhas do GESET.
 
 Uso (rodar quando a norma mudar e a planilha for atualizada):
-    python scripts/extrair_dados.py caminho/Dimensionamento_SESMT.xlsx caminho/Dimensionar_Brigada.xlsx
+    python scripts/extrair_dados.py Dimensionamento_SESMT.xlsx Dimensionar_Brigada.xlsx [CALCULADORA_CIPA.xlsx]
 """
 import json, re, sys
 from pathlib import Path
@@ -85,6 +85,25 @@ def curriculos(wb):
         "Particular": ws["C188"].value, "notaAvancado": ws["C182"].value, "notaParticular": ws["C190"].value,
     }
 
+def cipa_quadro1(wb):
+    """Quadro I da NR-05. A planilha tem uma linha por número de empregados (1 a 10.000);
+    aqui vira faixas: [{ate, efetivos:[GR1..GR4], suplentes:[GR1..GR4]}]."""
+    ws = wb["QUADRO I - DIMENSIONAMENTO"]
+    faixas, anterior = [], None
+    for r in ws.iter_rows(min_row=4, values_only=True):
+        if r[0] is None:
+            continue
+        n = int(r[0])
+        if int(r[6]) != n:
+            raise ValueError(f"linha {n}: efetivos e suplentes desalinhados")
+        valores = ([int(v) for v in r[1:5]], [int(v) for v in r[7:11]])
+        if valores != anterior:
+            faixas.append({"de": n, "ate": n, "efetivos": valores[0], "suplentes": valores[1]})
+            anterior = valores
+        else:
+            faixas[-1]["ate"] = n
+    return faixas
+
 if __name__ == "__main__":
     sesmt = openpyxl.load_workbook(sys.argv[1], data_only=True)
     brig = openpyxl.load_workbook(sys.argv[2], data_only=True)
@@ -92,3 +111,6 @@ if __name__ == "__main__":
     escrever("nr04-anexo2.js", "NR-04, Anexo II: dimensionamento do SESMT por grau de risco", anexo2(sesmt))
     escrever("in28.js", "IN 28 CBMSC (2024): ocupações, Tabela 3 e currículos", {
         "ocupacoes": ocupacoes(brig), "tabela3": tabela3(brig), "curriculos": curriculos(brig)})
+    if len(sys.argv) > 3:
+        cipa = openpyxl.load_workbook(sys.argv[3], data_only=True)
+        escrever("nr05-quadro1.js", "NR-05, Quadro I: dimensionamento da CIPA (faixas de empregados)", cipa_quadro1(cipa))

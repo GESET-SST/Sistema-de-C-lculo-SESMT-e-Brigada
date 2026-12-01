@@ -1,6 +1,6 @@
 {
-  "name": "Dimensionamento SESMT e Brigada",
-  "short_name": "SESMT/Brigada",
+  "name": "Dimensionamento SST: SESMT, Brigada e CIPA",
+  "short_name": "Dimensionamento SST",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#f2f0e9",

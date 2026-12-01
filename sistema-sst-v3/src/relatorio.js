@@ -200,3 +200,64 @@ export function relatorioBrigada(r, meta = {}) {
   html += rodape("Lógica baseada na planilha de dimensionamento de brigada do GESET (SESI/SC) e conferida com a IN 28 do CBMSC. Resultado orientativo: em caso de dúvida, vale o texto da norma.");
   return `<article class="relatorio">${html}</article>`;
 }
+
+// ---------------- CIPA ----------------
+const COMPOSICAO = [
+  ["Eleitos", "int", "Representantes dos empregados, escolhidos em eleição por voto secreto."],
+  ["Indicados", "ind", "Representantes da organização, designados por ela, em número igual ao dos eleitos."],
+  ["Nomeado", "nao", "Quando não há CIPA: um empregado nomeado pela organização para auxiliar nas ações de prevenção (5.4.13)."],
+];
+
+export function relatorioCipa(r) {
+  let html = topo("Dimensionamento da CIPA", "Base normativa: <b>NR-05</b> (Portaria MTP nº 422/2021) · Quadro I");
+
+  html += secao("Dados gerais", dados([
+    ["Razão social", esc(r.empresa)],
+    ["CNPJ", esc(r.cnpj)],
+    ["CNAE", `${r.cnae.codigo} · ${esc(r.cnae.descricao)}`],
+    ["Grau de risco", `<b>${r.gr}</b>`],
+    ["Número de empregados", fmt(r.empregados)],
+  ]));
+
+  html += secao("Introdução", `<p class="rel-texto">Este relatório indica a composição mínima da CIPA (Comissão Interna de Prevenção de Acidentes e de Assédio) do estabelecimento. O cálculo cruza o grau de risco da atividade (CNAE, Quadro I da NR-04) com o número de empregados (Quadro I da NR-05). A comissão é paritária: a organização indica o mesmo número de membros que os empregados elegem.</p>`);
+
+  html += secao("Composição", legenda(COMPOSICAO, "Efetivos são os titulares; suplentes substituem os efetivos em ausências."));
+
+  const cartoes = r.nomeado
+    ? [[1, "Representante nomeado", "não há CIPA eleita"], [0, "Membros eleitos", "abaixo do Quadro I"], [0, "Membros indicados", "abaixo do Quadro I"]]
+    : [
+      [r.eleitos.efetivos, "Eleitos efetivos", "empregados"],
+      [r.eleitos.suplentes, "Eleitos suplentes", "empregados"],
+      [r.indicados.efetivos, "Indicados efetivos", "organização"],
+      [r.indicados.suplentes, "Indicados suplentes", "organização"],
+      [r.totalMembros, "Total de membros", "efetivos + suplentes"],
+    ];
+  html += secao("Resultado geral do dimensionamento", `<div class="rel-cartoes">${cartoes.map(([n, t, s]) =>
+    `<div class="rel-cartao${n ? "" : " zero"}"><strong>${n}</strong><span>${esc(t)}</span><small>${esc(s)}</small></div>`).join("")}</div>`);
+
+  if (!r.nomeado) {
+    html += secao("Quadro da comissão", `<table class="rel-tabela"><thead><tr><th>Representação</th><th class="c">Efetivos</th><th class="c">Suplentes</th></tr></thead><tbody>
+      <tr><td><span class="rel-status mini int">Eleitos</span> Empregados</td><td class="c"><b>${r.eleitos.efetivos}</b></td><td class="c"><b>${r.eleitos.suplentes}</b></td></tr>
+      <tr><td><span class="rel-status mini ind">Indicados</span> Organização</td><td class="c"><b>${r.indicados.efetivos}</b></td><td class="c"><b>${r.indicados.suplentes}</b></td></tr>
+      </tbody></table>`);
+  }
+
+  const t = r.treinamento;
+  html += secao("Treinamento", `${dados([
+    ["Carga horária mínima", `<b>${t.carga} horas</b>`],
+    ["Parte presencial", t.presencial ? `<b>${t.presencial} horas</b>` : "Pode ser toda a distância"],
+  ])}<p class="rel-texto">${esc(t.texto)}</p>`);
+
+  if (r.notas.length) html += secao("Observações", lista(r.notas));
+  if (r.avisos.length) html += secao("Avisos", lista(r.avisos));
+
+  html += secao("Regras aplicadas", lista([
+    "Grau de risco pelo CNAE do estabelecimento (Quadro I da NR-04).",
+    "Contam todos os empregados do estabelecimento, inclusive os afastados.",
+    "A CIPA é constituída por estabelecimento (5.4.1); a organização indica o mesmo número de membros que os empregados elegem.",
+    "Treinamento mínimo de 8, 12, 16 ou 20 horas para GR 1 a 4, no máximo 8 horas por dia (5.7.4).",
+  ]));
+
+  html += rodape("Lógica baseada na calculadora de CIPA do GESET (SESI/SC) e conferida com a NR-05. Resultado orientativo: em caso de dúvida, vale o texto da norma.");
+  return `<article class="relatorio">${html}</article>`;
+}

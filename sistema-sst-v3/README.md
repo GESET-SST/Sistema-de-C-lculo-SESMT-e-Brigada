@@ -1,11 +1,12 @@
-# Dimensionamento SESMT e Brigada
+# Dimensionamento SST: SESMT, Brigada e CIPA
 
 Calculadora web do GESET (SESI/SC) para dimensionar:
 
 - **SESMT**, conforme a NR-04 (Portaria MTP nº 2.318/2022), Anexos I e II
 - **Brigada de Incêndio**, conforme a IN 28 do CBMSC (vigente desde 24/04/2024)
+- **CIPA**, conforme a NR-05 (Portaria MTP nº 422/2021), Quadro I
 
-A lógica foi tirada das planilhas de Giovane Dias (GESET) e conferida com o texto das normas. O app funciona offline depois do primeiro acesso, não tem login nem servidor e não guarda nenhum dado digitado.
+A lógica foi tirada das planilhas do GESET (SESMT e Brigada: Giovane Dias; CIPA: Edna Roberta Mits) e conferida com o texto das normas. O app funciona offline depois do primeiro acesso, não tem login nem servidor e não guarda nenhum dado digitado.
 
 ## Como publicar (GitHub Pages)
 
@@ -25,6 +26,8 @@ A lógica foi tirada das planilhas de Giovane Dias (GESET) e conferida com o tex
 | `src/seletor-cnae.js` | Seletor de CNAE com barra de pesquisa |
 | `src/relatorio.js` | Relatórios no estilo do SEIF (tela e impressão) |
 | `src/sesmt.js` | Regras da NR-04: grau de risco, modalidades (individual, regionalizado, estadual) e Anexo II |
+| `src/cipa.js` | Regras da NR-05: Quadro I, composição paritária, treinamento e representante nomeado |
+| `src/seletor.js` | Seletor com barra de pesquisa (CNAE, ocupação e UF) |
 | `src/brigada.js` | Regras da IN 28: Tabelas 1, 2 e 3, exceções, níveis de treinamento e DEA |
 | `src/cnpj.js` | Validação do CNPJ e raiz (8 primeiros dígitos) |
 | `src/dados/*.js` | **Tabelas** (CNAE→GR, Anexo II, Tabela 3, currículos), geradas a partir das planilhas |
@@ -34,7 +37,7 @@ A lógica foi tirada das planilhas de Giovane Dias (GESET) e conferida com o tex
 **Princípio:** as regras ficam no código e as tabelas ficam em `src/dados/`. Se a norma mudar só nos números, atualize a planilha e rode o script, sem mexer no código:
 
 ```
-python scripts/extrair_dados.py Dimensionamento_SESMT.xlsx Dimensionar_Brigada.xlsx
+python scripts/extrair_dados.py Dimensionamento_SESMT.xlsx Dimensionar_Brigada.xlsx CALCULADORA_CIPA.xlsx
 npm test
 ```
 
@@ -47,6 +50,13 @@ npm test
 5. **M-1 (túnel).** A planilha usa a área construída. Pela IN 28, vale o comprimento do túnel, então o app pede o comprimento.
 6. **DEA.** A planilha avisa acima de 1.500 pessoas. A IN 28 (Art. 34) diz "igual ou superior a 1.500" e lista as ocupações em que o DEA é obrigatório.
 7. **Lista de CNAE.** A aba `Dados_CNAE` tem a lista repetida, e a segunda cópia não tem descrição. O app usa os 673 códigos únicos, sem diferença de grau de risco entre as cópias.
+
+## CIPA: onde o app difere da planilha
+
+1. **Grau de risco.** Na planilha, o GR é digitado à mão e pode não bater com o CNAE. No exemplo que veio nela, o CNAE 42.21-9 é GR 4, mas estava digitado 3, e o resultado saiu com menos membros. O app pega o GR direto do CNAE.
+2. **Acima de 10.000 empregados.** A planilha vai até 10.000 e dá erro acima disso. O app soma o acréscimo do Quadro I: +1 (GR 1 e 2) ou +2 (GR 3 e 4) por grupo de 2.500, com fração contando como grupo. **Precisa de confirmação.**
+3. **Representante nomeado.** O app diferencia os casos: SESMT atendendo (5.4.13.1) e MEI dispensado (5.4.13.2).
+4. **Construção civil.** O app avisa que canteiros seguem o Anexo I da NR-05.
 
 ## O que o app faz a mais
 

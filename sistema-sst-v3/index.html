@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#2f6b3a">
-<title>Dimensionamento SESMT e Brigada – SST</title>
+<title>Dimensionamento SESMT, Brigada e CIPA – SST</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="css/estilo.css">
@@ -12,13 +12,14 @@
 <body>
 <div class="container">
   <header>
-    <h1>Dimensionamento SESMT e Brigada</h1>
-    <p class="subtitulo">NR-04 (SESMT) e IN 28 do CBMSC (Brigada de Incêndio) · GESET SESI/SC</p>
+    <h1>Dimensionamento SST</h1>
+    <p class="subtitulo">SESMT (NR-04), Brigada de Incêndio (IN 28 do CBMSC) e CIPA (NR-05) · GESET SESI/SC</p>
   </header>
 
   <nav class="abas" role="tablist">
     <button type="button" role="tab" data-aba="sesmt" aria-selected="true">SESMT · NR-04</button>
     <button type="button" role="tab" data-aba="brigada" aria-selected="false">Brigada · IN 28</button>
+    <button type="button" role="tab" data-aba="cipa" aria-selected="false">CIPA · NR-05</button>
   </nav>
 
   <!-- ================= SESMT ================= -->
@@ -31,7 +32,7 @@
       <p class="dica" id="limiteFiliais"></p>
       <button type="button" id="calcSesmt">Calcular SESMT</button>
     </div>
-    <div id="resSesmt"></div>
+    <div id="res-sesmt"></div>
   </section>
 
   <!-- ================= BRIGADA ================= -->
@@ -42,8 +43,8 @@
         <div><label for="bEmpresa">Empresa</label><input id="bEmpresa" autocomplete="organization"></div>
         <div><label for="bCnpj">CNPJ</label><input id="bCnpj" inputmode="numeric"></div>
       </div>
-      <label for="bOcupacao" class="mt">Ocupação / uso (IN 01)</label>
-      <select id="bOcupacao"></select>
+      <label class="mt">Ocupação / uso (IN 01)</label>
+      <div id="bOcupacao"></div>
       <p class="dica" id="bOcupDesc"></p>
 
       <div class="sub">População fixa por turno</div>
@@ -74,11 +75,31 @@
 
       <button type="button" id="calcBrigada">Calcular brigada</button>
     </div>
-    <div id="resBrigada"></div>
+    <div id="res-brigada"></div>
+  </section>
+
+  <!-- ================= CIPA ================= -->
+  <section id="cipa" class="painel" hidden>
+    <div class="cartao">
+      <h2>Dados do estabelecimento</h2>
+      <div class="grid">
+        <div><label for="cEmpresa">Razão social</label><input id="cEmpresa" autocomplete="organization"></div>
+        <div><label for="cCnpj">CNPJ</label><input id="cCnpj" inputmode="numeric" placeholder="00.000.000/0000-00"></div>
+      </div>
+      <label class="mt">CNAE</label><div id="cCnae"></div>
+      <div class="cnae-info" id="cCnaeInfo"></div>
+      <label for="cEmpregados" class="mt">Número de empregados do estabelecimento</label>
+      <input id="cEmpregados" inputmode="numeric">
+      <p class="dica">Considere também os empregados afastados.</p>
+      <label class="check"><input type="checkbox" id="cSesmt"> O estabelecimento é atendido por SESMT</label>
+      <label class="check"><input type="checkbox" id="cMei"> Microempreendedor individual (MEI)</label>
+      <button type="button" id="calcCipa">Calcular CIPA</button>
+    </div>
+    <div id="res-cipa"></div>
   </section>
 
   <footer class="dica rodape-tela">
-    Lógica baseada nas planilhas de Giovane Dias (GESET) e conferida com a NR-04 (Portaria MTP nº 2.318/2022) e a IN 28 do CBMSC (2024).
+    Lógica baseada nas planilhas do GESET e conferida com a NR-04 (Portaria MTP nº 2.318/2022), a IN 28 do CBMSC (2024) e a NR-05 (Portaria MTP nº 422/2021).
     Resultado orientativo: em caso de dúvida, vale o texto da norma. Nenhum dado é enviado ou guardado.
   </footer>
 </div>
