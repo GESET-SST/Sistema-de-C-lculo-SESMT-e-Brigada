@@ -1,0 +1,91 @@
+/* Mesma identidade da Calculadora de Amostragem (herdada do Agro-Sync): alto contraste, campos grandes, zero enfeite. */
+:root { --tinta:#17211b; --papel:#f2f0e9; --cartao:#ffffff; --linha:#d3cfc2; --verde:#2f6b3a; --ambar:#b06a12; --apagado:#6c6d63; --erro:#b3261e; }
+* { box-sizing:border-box; margin:0; padding:0; }
+body { font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--papel); color:var(--tinta); line-height:1.5; padding:20px 16px 60px; }
+.container { max-width:720px; margin:0 auto; }
+header { margin-bottom:16px; }
+h1 { font-size:1.5rem; letter-spacing:-0.02em; font-weight:700; }
+.subtitulo { color:var(--apagado); font-size:.9rem; }
+.cartao { background:var(--cartao); border:1px solid var(--linha); border-radius:8px; padding:20px; margin-bottom:20px; }
+h2 { font-size:.8rem; text-transform:uppercase; letter-spacing:.06em; color:var(--apagado); margin-bottom:12px; }
+h3 { font-size:1.15rem; letter-spacing:-0.01em; }
+label { display:block; font-size:.8rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--apagado); margin-bottom:6px; }
+label.mt, .mt { margin-top:14px; }
+label.check { display:flex; align-items:center; gap:10px; text-transform:none; letter-spacing:0; font-size:.92rem; font-weight:600; color:var(--tinta); margin:14px 0 0; cursor:pointer; }
+label.check input { width:20px; height:20px; accent-color:var(--verde); flex-shrink:0; }
+input:not([type=checkbox]), select { width:100%; padding:13px 12px; font-size:1rem; border:1.5px solid var(--linha); border-radius:6px; background:var(--papel); color:var(--tinta); font-family:inherit; }
+input:focus, select:focus { outline:2px solid var(--verde); outline-offset:1px; border-color:var(--verde); }
+input.invalido { border-color:var(--erro); }
+.grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.grid > div { min-width:0; }
+.grid3 { display:grid; grid-template-columns:2fr 1fr; gap:12px; }
+@media (max-width:520px) { .grid, .grid3 { grid-template-columns:1fr; } }
+button { width:100%; padding:15px; font-size:1rem; font-weight:700; font-family:inherit; border:none; border-radius:6px; cursor:pointer; background:var(--verde); color:#fff; margin-top:16px; }
+button:active { transform:translateY(1px); }
+button.sec { background:transparent; color:var(--tinta); border:1.5px solid var(--tinta); }
+button.link { width:auto; padding:4px 0; margin:0; background:none; color:var(--erro); font-size:.82rem; font-weight:700; }
+button[disabled] { opacity:.4; cursor:not-allowed; }
+.dica { color:var(--apagado); font-size:.82rem; margin-top:8px; line-height:1.4; }
+.sub { font-size:.8rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--apagado); margin:20px 0 10px; }
+.msg { margin-top:12px; padding:12px 14px; border-radius:6px; font-size:.9rem; font-weight:600; }
+.msg.ok { background:#e2efe4; color:var(--verde); }
+.msg.aviso { background:#f6e9d5; color:var(--ambar); }
+.msg.erro { background:#fdecea; color:var(--erro); }
+
+/* Abas */
+.abas { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:16px; }
+.abas button { margin:0; background:transparent; color:var(--tinta); border:1.5px solid var(--linha); }
+.abas button[aria-selected=true] { background:var(--tinta); color:#fff; border-color:var(--tinta); }
+
+/* Unidade (matriz/filial) */
+.unidade { border:1px solid var(--linha); border-radius:8px; padding:4px 14px 14px; margin-top:14px; background:var(--papel); }
+.unidade input:not([type=checkbox]), .unidade select { background:#fff; }
+.unidade-topo { display:flex; justify-content:space-between; align-items:center; margin-top:10px; }
+.unidade-topo strong { font-size:.95rem; }
+.unidade label { margin-top:10px; }
+.cnae-info { font-size:.85rem; margin-top:6px; min-height:1.2em; }
+.cnae-info .gr { background:var(--tinta); color:#fff; font-weight:700; font-size:.78rem; padding:2px 9px; border-radius:99px; margin-right:6px; }
+.cnae-info.erro { color:var(--erro); font-weight:600; }
+details.mais { margin-top:12px; }
+details.mais summary { cursor:pointer; font-weight:700; color:var(--apagado); text-transform:uppercase; font-size:.75rem; letter-spacing:.06em; }
+
+/* Turnos */
+.turno { display:grid; grid-template-columns:1fr 1fr auto; gap:10px; align-items:end; margin-bottom:10px; }
+.turno button.link { padding-bottom:14px; }
+
+/* Resultados */
+.selo { display:inline-block; background:var(--tinta); color:#fff; font-weight:700; font-size:.8rem; padding:3px 10px; border-radius:99px; letter-spacing:.02em; }
+.selo.verde { background:var(--verde); }
+.selo.cinza { background:#e7e3d6; color:var(--apagado); }
+.res-tab { width:100%; border-collapse:collapse; font-size:.88rem; margin:10px 0; }
+.res-tab th, .res-tab td { border:1px solid var(--linha); padding:7px 8px; text-align:left; vertical-align:top; }
+.res-tab th { background:#ece9de; font-size:.72rem; text-transform:uppercase; letter-spacing:.05em; }
+.res-tab td.num { font-weight:700; white-space:nowrap; }
+.bloco { border-left:3px solid var(--verde); padding:4px 0 4px 12px; margin:14px 0; }
+.bloco.cinza { border-left-color:var(--linha); }
+.meta { color:var(--apagado); font-size:.88rem; }
+.notas { font-size:.85rem; margin-top:6px; padding-left:18px; }
+.notas li { margin-bottom:3px; }
+.grande { font-size:2rem; font-weight:800; letter-spacing:-0.02em; line-height:1.1; }
+details.curr { margin-top:10px; font-size:.88rem; }
+details.curr summary { cursor:pointer; font-weight:700; }
+details.curr p { white-space:pre-line; margin:6px 0 10px; }
+.rodape-tela { text-align:center; margin-top:30px; }
+
+/* ---------- Folha de resultado (só na impressão) ---------- */
+#ficha { display:none; }
+@media print {
+  @page { size:A4; margin:14mm; }
+  .container { display:none !important; }
+  body { background:#fff; padding:0; color:#000; }
+  #ficha { display:block; font-size:11.5px; line-height:1.4; font-family:system-ui,"Segoe UI",Arial,sans-serif; }
+  #ficha h1 { font-size:16px; margin-bottom:2px; }
+  #ficha .f-sub { color:#444; margin-bottom:10px; }
+  #ficha h2 { font-size:12px; color:#000; text-transform:none; letter-spacing:0; margin:12px 0 4px; }
+  #ficha table { width:100%; border-collapse:collapse; margin:4px 0 8px; }
+  #ficha th, #ficha td { border:1px solid #555; padding:4px 6px; vertical-align:top; text-align:left; }
+  #ficha th { background:#e6e6e6; font-size:10px; text-transform:uppercase; letter-spacing:.04em; }
+  #ficha tr, #ficha .f-bloco { break-inside:avoid; }
+  #ficha ul { padding-left:16px; }
+  #ficha .rodape { margin-top:14px; font-size:9.5px; color:#444; border-top:1px solid #999; padding-top:4px; }
+}

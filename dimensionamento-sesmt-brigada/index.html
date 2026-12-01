@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2f6b3a">
+<title>Dimensionamento SESMT e Brigada – SST</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Dimensionamento SESMT e Brigada</h1>
+    <p class="subtitulo">NR-04 (SESMT) e IN 28 do CBMSC (Brigada de Incêndio) · GESET SESI/SC</p>
+  </header>
+
+  <nav class="abas" role="tablist">
+    <button type="button" role="tab" data-aba="sesmt" aria-selected="true">SESMT · NR-04</button>
+    <button type="button" role="tab" data-aba="brigada" aria-selected="false">Brigada · IN 28</button>
+  </nav>
+
+  <!-- ================= SESMT ================= -->
+  <section id="sesmt" class="painel">
+    <div class="cartao">
+      <h2>Unidades da empresa</h2>
+      <p class="dica" style="margin:0 0 6px">Cadastre a matriz e, se houver, as filiais. Filiais do mesmo CNPJ raiz e do mesmo estado podem dividir o SESMT.</p>
+      <div id="unidades"></div>
+      <button type="button" class="sec" id="addUnidade">+ Adicionar filial</button>
+      <p class="dica" id="limiteFiliais"></p>
+      <button type="button" id="calcSesmt">Calcular SESMT</button>
+    </div>
+    <div id="resSesmt"></div>
+  </section>
+
+  <!-- ================= BRIGADA ================= -->
+  <section id="brigada" class="painel" hidden>
+    <div class="cartao">
+      <h2>Edificação</h2>
+      <div class="grid">
+        <div><label for="bEmpresa">Empresa</label><input id="bEmpresa" autocomplete="organization"></div>
+        <div><label for="bCnpj">CNPJ</label><input id="bCnpj" inputmode="numeric"></div>
+      </div>
+      <label for="bOcupacao" class="mt">Ocupação / uso (IN 01)</label>
+      <select id="bOcupacao"></select>
+      <p class="dica" id="bOcupDesc"></p>
+
+      <div class="sub">População fixa por turno</div>
+      <div id="turnos"></div>
+      <button type="button" class="sec" id="addTurno">+ Adicionar turno</button>
+      <label class="check"><input type="checkbox" id="bSprinkler"> A edificação tem chuveiros automáticos (sprinklers)</label>
+
+      <div id="campoArea" hidden>
+        <label for="bArea" class="mt">Área total construída (m²)</label>
+        <input id="bArea" inputmode="decimal">
+        <p class="dica">Ocupações C-3, I-2 e I-3 a partir de 20.000 m² exigem brigadista particular (Tabela 1).</p>
+      </div>
+      <div id="campoTunel" hidden>
+        <label for="bTunel" class="mt">Comprimento do túnel (m)</label>
+        <input id="bTunel" inputmode="decimal">
+      </div>
+
+      <label class="check"><input type="checkbox" id="bEhEvento"> Evento temporário, ou edificação F-6 / F-11 com público estimado</label>
+      <div id="campoEvento" hidden>
+        <label for="bTipoEvento" class="mt">Tipo de evento</label>
+        <select id="bTipoEvento"></select>
+        <label for="bPublico" class="mt">Público estimado</label>
+        <input id="bPublico" inputmode="numeric">
+      </div>
+
+      <label for="bCirculacao" class="mt">Circulação diária de pessoas (para o DEA)</label>
+      <input id="bCirculacao" inputmode="numeric" placeholder="opcional">
+
+      <button type="button" id="calcBrigada">Calcular brigada</button>
+    </div>
+    <div id="resBrigada"></div>
+  </section>
+
+  <footer class="dica rodape-tela">
+    Lógica baseada nas planilhas de Giovane Dias (GESET) e conferida com a NR-04 (Portaria MTP nº 2.318/2022) e a IN 28 do CBMSC (2024).
+    Resultado orientativo: em caso de dúvida, vale o texto da norma. Nenhum dado é enviado ou guardado.
+  </footer>
+</div>
+
+<!-- Folha de resultado: só aparece na impressão -->
+<div id="ficha"></div>
+
+<script type="module" src="src/app.js"></script>
+</body>
+</html>

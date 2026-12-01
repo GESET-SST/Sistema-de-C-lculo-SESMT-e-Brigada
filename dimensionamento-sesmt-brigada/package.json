@@ -1,0 +1,8 @@
+{
+  "name": "dimensionamento-sesmt-brigada",
+  "version": "1.0.0",
+  "description": "Calculadora de dimensionamento de SESMT (NR-04) e Brigada de Incêndio (IN 28 CBMSC) - GESET SESI/SC",
+  "type": "module",
+  "private": true,
+  "scripts": { "test": "node --test test/*.test.js" }
+}
